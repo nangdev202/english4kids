@@ -20,6 +20,33 @@ export const SCENES = [
   { id: 'night', name: 'ពេលយប់', icon: '🌙', cost: 100 },
   { id: 'space', name: 'អវកាស', icon: '🚀', cost: 200 },
 ] as const;
+export const PETS = [
+  { id: 'baby_dragon_01', name: 'Koko', species: 'Khmer Dragon', icon: '🐲', cost: 0, color: '#6cc28a' },
+  { id: 'forest_fox_01', name: 'Rusty', species: 'Red Fox', icon: '🦊', cost: 120, color: '#e9874d' },
+  { id: 'moon_cat_01', name: 'Luna', species: 'Moon Cat', icon: '🐱', cost: 180, color: '#9b8bd4' },
+  { id: 'happy_dog_01', name: 'Buddy', species: 'Happy Dog', icon: '🐶', cost: 200, color: '#c98b5b' },
+  { id: 'sky_bunny_01', name: 'Clover', species: 'Sky Bunny', icon: '🐰', cost: 220, color: '#f2b7ce' },
+  { id: 'pocket_hamster_01', name: 'Mochi', species: 'Pocket Hamster', icon: '🐹', cost: 240, color: '#e6ad7b' },
+  { id: 'ocean_otter_01', name: 'Ripple', species: 'River Otter', icon: '🦦', cost: 260, color: '#9b7355' },
+  { id: 'tiny_turtle_01', name: 'Shelly', species: 'Tiny Turtle', icon: '🐢', cost: 280, color: '#70b978' },
+  { id: 'sun_parrot_01', name: 'Sunny', species: 'Sun Parrot', icon: '🦜', cost: 300, color: '#f3c94f' },
+  { id: 'snow_penguin_01', name: 'Waddles', species: 'Snow Penguin', icon: '🐧', cost: 340, color: '#7da6c9' },
+  { id: 'tiny_panda_01', name: 'Bao', species: 'Little Panda', icon: '🐼', cost: 360, color: '#64748b' },
+  { id: 'garden_hedgehog_01', name: 'Prickle', species: 'Garden Hedgehog', icon: '🦔', cost: 400, color: '#aa8065' },
+  { id: 'star_unicorn_01', name: 'Nova', species: 'Star Unicorn', icon: '🦄', cost: 450, color: '#c58cf0' },
+  { id: 'grey_wolf_01', name: 'Ash', species: 'Grey Wolf', icon: '🐺', cost: 480, color: '#8a94a3' },
+  { id: 'spot_cow_01', name: 'Daisy', species: 'Spotted Cow', icon: '🐮', cost: 500, color: '#e3e6ea' },
+  { id: 'pink_pig_01', name: 'Penny', species: 'Pink Piglet', icon: '🐷', cost: 520, color: '#f6b5c0' },
+  { id: 'cheeky_monkey_01', name: 'Coco', species: 'Cheeky Monkey', icon: '🐵', cost: 540, color: '#b4824f' },
+  { id: 'sleepy_koala_01', name: 'Kiki', species: 'Sleepy Koala', icon: '🐨', cost: 560, color: '#aab1b9' },
+  { id: 'lion_cub_01', name: 'Leo', species: 'Lion Cub', icon: '🦁', cost: 600, color: '#e8b04a' },
+  { id: 'tiger_cub_01', name: 'Tora', species: 'Tiger Cub', icon: '🐯', cost: 640, color: '#f0932b' },
+  { id: 'tall_giraffe_01', name: 'Gigi', species: 'Tall Giraffe', icon: '🦒', cost: 680, color: '#f0c75a' },
+  { id: 'striped_zebra_01', name: 'Zuri', species: 'Striped Zebra', icon: '🦓', cost: 720, color: '#475569' },
+  { id: 'brown_bear_01', name: 'Bruno', species: 'Brown Bear', icon: '🐻', cost: 760, color: '#8b5a3c' },
+  { id: 'forest_deer_01', name: 'Fawn', species: 'Forest Deer', icon: '🦌', cost: 800, color: '#c48a52' },
+  { id: 'wild_horse_01', name: 'Storm', species: 'Wild Horse', icon: '🐴', cost: 840, color: '#7a4a2b' },
+] as const;
 
 /** Game rounds that earn coins each day; after that they are just for fun. */
 export const ROUNDS_PAID = 3;
@@ -205,6 +232,13 @@ export function renamePet(state: GameState, name: string): GameState {
   const clean = name.trim().slice(0, 12);
   if (!clean) throw new GameError('empty name');
   return { ...state, pet: { ...state.pet, name: clean } };
+}
+export function choosePet(state: GameState, petId: string): GameState {
+  const next = PETS.find((p) => p.id === petId);
+  if (!next) throw new GameError('unknown pet');
+  const owned = next.cost === 0 || state.pet.ownedItems.includes(`pet:${petId}`);
+  if (!owned && state.progress.coins < next.cost) throw new GameError('not enough coins');
+  return { ...state, progress: owned ? state.progress : { ...state.progress, coins: state.progress.coins - next.cost }, pet: { ...state.pet, petId: next.id, name: next.name, species: next.species, ownedItems: owned ? state.pet.ownedItems : [...state.pet.ownedItems, `pet:${petId}`] } };
 }
 
 /** Buys a background the first time, then moves the pet there. */

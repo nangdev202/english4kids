@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
-import { FOODS, ITEMS, PLAY_ENERGY, SCENES } from '../../../shared/game';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { FOODS, ITEMS, PETS, PLAY_ENERGY, SCENES } from '../../../shared/game';
 import { Emoji, RichText } from '../../components/ui/Emoji';
 import { chime } from '../../lib/sound';
 import { haptic, impact } from '../../lib/telegram';
@@ -8,6 +8,10 @@ import type { PetAction } from '../../services/game';
 import { usePetStore } from '../../store/petStore';
 import { useUserStore } from '../../store/userStore';
 import { Dragon, type Mood } from './Dragon';
+import { PetCardArt } from './PetCardArt';
+
+// three.js is large, so it loads on its own the first time Koko's home opens
+const Pet3D = lazy(() => import('./Pet3D'));
 
 const STAGES = { EGG: 'ពង', BABY: 'កូនតូច', TEEN: 'វ័យជំទង់', MASTER: 'មេនាគ' };
 const SAYS: Record<Mood, string> = {
@@ -38,6 +42,7 @@ export function PetScreen() {
   if (!pet) return null;
 
   const mood: Mood = doing?.mood ?? (pet.energy < PLAY_ENERGY ? 'sleeping' : pet.hunger < 30 || pet.happiness < 30 ? 'sad' : 'happy');
+  const petSound = pet.petId.includes('cat') ? 'purr' : pet.petId.includes('parrot') ? 'chirp' : pet.petId.includes('fox') ? 'bark' : 'boing';
   const show = (next: Mood, prop: string) => {
     clearTimeout(timer.current);
     setDoing({ mood: next, prop, id: Date.now() });
@@ -45,10 +50,10 @@ export function PetScreen() {
     home.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     timer.current = setTimeout(() => setDoing(null), 1800);
   };
-  const run = (action: PetAction, then?: () => void) => {
+  const run = (action: PetAction, then?: () => void, sound: Parameters<typeof chime>[0] = 'coin') => {
     impact();
     if (!act(action)) return haptic('error');
-    chime('right');
+    chime(sound);
     haptic('success');
     then?.();
   };
@@ -70,8 +75,8 @@ export function PetScreen() {
         <span className="scenery one" aria-hidden><Emoji e={{ beach: '☀️', night: '🌙', space: '🪐' }[pet.scene!] ?? '☁️'} /></span>
         <span className="scenery two" aria-hidden><Emoji e={{ beach: '🌴', night: '⭐', space: '🚀' }[pet.scene!] ?? '🦋'} /></span>
         <motion.div key={pet.scene} className="bubble-say" initial={{ scale: 0.6 }} animate={{ scale: 1 }}><RichText text={SAYS[mood]} /></motion.div>
-        <button className="pet-touch" aria-label={`អង្អែល ${pet.name}`} onClick={() => { chime('tap'); impact(); show('loved', '💖'); }}>
-          <Dragon stage={pet.stage} items={pet.equippedItems} mood={mood} />
+        <button className="pet-touch" aria-label={`អង្អែល ${pet.name}`} onClick={() => { chime(petSound); impact(); show('loved', '💖'); }}>
+          <Suspense fallback={<Dragon petId={pet.petId} stage={pet.stage} items={pet.equippedItems} mood={mood} />}><Pet3D petId={pet.petId} stage={pet.stage} items={pet.equippedItems} mood={mood} /></Suspense>
         </button>
         <AnimatePresence>
           {doing?.mood === 'eating' && (
@@ -94,15 +99,20 @@ export function PetScreen() {
         <Meter label="✨ XP" value={pet.xp} max={pet.xpToNextLevel} color="#5cbf8a" />
       </div>
 
+      <section className="pet-collection w-full">
+        <div className="flex items-center justify-between"><h3 className="m-0">🐾 មិត្តភក្តិរបស់ខ្ញុំ</h3><small>{PETS.length} សត្វ</small></div>
+        <div className="grid three w-full">{PETS.map((p) => { const owned = p.cost === 0 || pet.ownedItems.includes(`pet:${p.id}`); const active = pet.petId === p.id; return <button key={p.id} className={`pet-card ${active ? 'chosen' : ''}`} disabled={!owned && coins < p.cost} onClick={() => run({ action: 'pet', id: p.id }, () => show('loved', '✨'), 'sparkle')}><PetCardArt id={p.id} icon={p.icon} color={p.color} /><b>{p.name}</b><small>{active ? '✅ កំពុងនៅជាមួយ' : owned ? 'ជ្រើសរើស' : <>{p.cost} 🪙</>}</small></button>; })}</div>
+      </section>
+
       <h3 className="self-start"><Emoji e="🍽️" /> ចំណី</h3>
       <div className="grid three w-full">
         {FOODS.map((f) => (
-          <button key={f.id} className="letter" disabled={coins < f.cost || pet.hunger >= 100} onClick={() => run({ action: 'feed', id: f.id }, () => show('eating', f.icon))}>
+          <button key={f.id} className="letter" disabled={coins < f.cost || pet.hunger >= 100} onClick={() => run({ action: 'feed', id: f.id }, () => show('eating', f.icon), 'munch')}>
             <Emoji e={f.icon} className="emoji" /><small>{f.name}</small><small>{f.cost} <Emoji e="🪙" /></small>
           </button>
         ))}
       </div>
-      <button className="btn" disabled={pet.energy < PLAY_ENERGY} onClick={() => run({ action: 'play' }, () => show('playing', '🎾'))}>🎾 លេងជាមួយ {pet.name}</button>
+      <button className="btn" disabled={pet.energy < PLAY_ENERGY} onClick={() => run({ action: 'play' }, () => show('playing', '🎾'), 'play')}>🎾 លេងជាមួយ {pet.name}</button>
 
       <h3 className="self-start"><Emoji e="👑" /> គ្រឿងតុបតែង</h3>
       <div className="grid three w-full">
