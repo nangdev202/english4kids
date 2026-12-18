@@ -4,6 +4,8 @@ import clips from '../data/audio.json';
 import images from '../data/images.json';
 import photos from '../data/photos.json';
 import khmer from '../data/khmer-audio.json';
+import khmerWords from '../data/khmer-words-audio.json';
+import { INSTRUCTIONS } from '../data/instructions';
 import { CONSONANTS, EXAMPLES } from '../../shared/quizzes';
 import { ABC, AGE_QUESTION, LEVELS, spoken, UNITS } from '../data/course';
 import { badges, learnedWords } from './awards';
@@ -78,6 +80,11 @@ describe('course', () => {
     const keys = [...CONSONANTS.map((c) => `km:${c}`), ...EXAMPLES.map(([c]) => `kmw:${c}`)];
     const missing = keys.filter((k) => !existsSync(`public/audio/${(khmer as Record<string, string>)[k]?.split('?')[0]}`));
     expect(missing, 'run scripts/make_khmer_audio.py').toEqual([]);
+  });
+
+  it('has a recording of every lesson instruction', () => {
+    const missing = INSTRUCTIONS.filter((t) => !existsSync(`public/audio/${(khmerWords as Record<string, string>)[t]?.split('?')[0]}`));
+    expect(missing, 'run scripts/make_khmer_words_voxcpm.py').toEqual([]);
   });
 
   it('has a recording for everything it says', () => {
