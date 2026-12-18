@@ -7,6 +7,7 @@ import { Combo } from '../../components/ui/Feedback';
 import { Ask, CheckBar, LessonTop, Option, type Result } from '../../components/ui/Lesson';
 import { chime, say } from '../../lib/sound';
 import { haptic } from '../../lib/telegram';
+import { ASK } from '../../data/instructions';
 
 interface Props { lesson: QuizLesson; onFinish: (mistakes: number, answers: number[]) => void; onExit: () => void; footer?: ReactNode }
 
@@ -60,7 +61,7 @@ export function QuizPlay({ lesson, onFinish, onExit, footer }: Props) {
       <LessonTop done={index - (queue.length - total) + (result === 'good' ? 1 : 0)} total={total} onExit={onExit} />
       {result === 'good' && <Combo key={`combo-${index}`} count={combo} />}
       <main key={index}>
-        <Ask title="ជ្រើសចម្លើយត្រឹមត្រូវ" mood={result === 'good' ? 'cheer' : result === 'bad' ? 'sad' : 'idle'}>
+        <Ask title={ASK.rightAnswer} mood={result === 'good' ? 'cheer' : result === 'bad' ? 'sad' : 'idle'}>
           <Emoji e={lesson.icon} className="quiz-icon" />
           <span className="line"><RichText text={question.prompt} /></span>
         </Ask>

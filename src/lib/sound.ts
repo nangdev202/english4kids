@@ -6,24 +6,70 @@ const CLIPS: Record<string, string> = { ...clips, ...khmer, ...khmerWords };
 const player = typeof Audio === 'undefined' ? undefined : new Audio();
 let ctx: AudioContext | undefined;
 
-/** Plays the recording of a word or sentence. */
-export function say(text: string) {
+let queue: string[] = [];
+let busy = false;
+/** Bumped by every new sound, so that the end of an interrupted one is ignored. */
+let turn = 0;
+
+function play(text: string) {
+  const mine = ++turn;
+  busy = true;
+  // a voice that never reports its end must not hold up what waits behind it
+  const guard = setTimeout(() => next(), 6000);
+  function next() {
+    if (mine !== turn) return;
+    clearTimeout(guard);
+    busy = false;
+    const waiting = queue.shift();
+    if (waiting) play(waiting);
+  }
+  const speech = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  if (speech) speechSynthesis.cancel();
   const file = CLIPS[text];
   if (player && file) {
+    player.onended = next;
+    player.onerror = next;
     player.src = `./audio/${file}`;
-    player.play().catch(() => {});
+    player.play().catch(next);
     return;
   }
   // Keep every lesson speakable even when a recorded clip has not been added yet.
   // The browser voice is deliberately a fallback: recorded lessons still take priority.
-  if (typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
-    speechSynthesis.cancel();
+  if (speech) {
+    player?.pause();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = /[\u1780-\u17ff]/.test(text) ? 'km-KH' : 'en-US';
     utterance.rate = 0.82;
     utterance.pitch = 1.08;
+    utterance.onend = next;
+    utterance.onerror = next;
     speechSynthesis.speak(utterance);
+    return;
   }
+  next();
+}
+
+/** Plays the recording of a word or sentence, cutting off whatever is playing. */
+export function say(text: string) {
+  queue = [];
+  play(text);
+}
+
+/** Plays it once the sound now playing has finished, e.g. a word after the step's instruction. */
+export function sayAfter(text: string) {
+  if (busy) queue.push(text);
+  else play(text);
+}
+
+let lastTitle = '';
+let lastTitleAt = 0;
+/** Reads a step's instruction, but not again when the steps before asked the same within the last two minutes. */
+export function sayTitle(text: string) {
+  const now = Date.now();
+  const repeat = text === lastTitle && now - lastTitleAt < 120_000;
+  lastTitle = text;
+  lastTitleAt = now;
+  if (!repeat) say(text);
 }
 
 type Note = { f: number; at: number; len: number; type?: OscillatorType; vol?: number; to?: number; noise?: boolean };

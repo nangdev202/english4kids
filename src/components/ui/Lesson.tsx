@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { say, sayTitle } from '../../lib/sound';
 import { Bobo } from '../../screens/art';
 import { Continue } from './Feedback';
 import { MainAction } from './MainAction';
@@ -27,11 +28,18 @@ export function LessonTop({ done, total, onExit }: { done: number; total: number
   );
 }
 
+/** A step's instruction in Khmer: read aloud when the step opens, and again with 🔊. */
+export function Title({ text, hint }: { text: string; hint?: boolean }) {
+  useEffect(() => { sayTitle(text); }, [text]);
+  const hear = <button type="button" className="hear" onClick={() => say(text)} aria-label="ស្ដាប់">🔊</button>;
+  return hint ? <p className="hint">{text} {hear}</p> : <h2 className="ask-title">{text} {hear}</h2>;
+}
+
 /** A heading with Bobo saying the question. */
 export function Ask({ title, mood = 'idle', children }: { title: string; mood?: 'idle' | 'cheer' | 'sad'; children: ReactNode }) {
   return (
     <>
-      <h2 className="ask-title">{title}</h2>
+      <Title text={title} />
       <div className="speaker">
         <Bobo size={104} mood={mood} />
         <div className="speech">{children}</div>

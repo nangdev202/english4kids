@@ -57,16 +57,21 @@ rate = model.tts_model.sample_rate
 AUDIO.mkdir(parents=True, exist_ok=True)
 started, done = time.time(), 0
 
+def spoken(word):
+    """A full stop helps the model end cleanly, unless the text already ends a sentence."""
+    return word if word[-1:] in '?!។' else word + '។'
+
+
 for i, (key, word) in enumerate(items, 1):
     name = 'kmv-' + hashlib.sha1(key.encode()).hexdigest()[:12] + '.mp3'
     entry = f'{name}?v={hashlib.sha1(f"{voice}|{a.cfg}|{a.steps}|{word}".encode()).hexdigest()[:8]}'
     if manifest.get(key) == entry and (AUDIO / name).exists():
         continue
-    wav = model.generate(text=word + '។', reference_wav_path=a.ref, cfg_value=a.cfg, inference_timesteps=a.steps)
+    wav = model.generate(text=spoken(word), reference_wav_path=a.ref, cfg_value=a.cfg, inference_timesteps=a.steps)
     wav = tidy(np.asarray(wav, dtype=np.float32), rate)
     if len(wav) / rate > 2.5 + 0.6 * len(word.split()):  # a word should be short: long output is babble
         print(f'  ! {word}: {len(wav) / rate:.1f}s, retrying once')
-        wav = tidy(np.asarray(model.generate(text=word + '។', reference_wav_path=a.ref,
+        wav = tidy(np.asarray(model.generate(text=spoken(word), reference_wav_path=a.ref,
                                              cfg_value=a.cfg, inference_timesteps=a.steps), dtype=np.float32), rate)
     sf.write(AUDIO / name, soxr.resample(wav, rate, OUT_RATE), OUT_RATE, format='MP3')
     manifest[key] = entry

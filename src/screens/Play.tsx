@@ -3,10 +3,11 @@ import type { Story, Word } from '../data/course';
 import { Done } from '../components/ui/Done';
 import { Emoji } from '../components/ui/Emoji';
 import { Combo, Continue, Oops } from '../components/ui/Feedback';
-import { Ask, CheckBar, LessonTop, Option, type Result } from '../components/ui/Lesson';
+import { Ask, CheckBar, LessonTop, Option, Title, type Result } from '../components/ui/Lesson';
+import { ASK } from '../data/instructions';
 import { buildSteps, shuffle, type Card, type Lesson, type Step } from '../lib/game';
 import { starsFor } from '../lib/progress';
-import { chime, say } from '../lib/sound';
+import { chime, say, sayAfter } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { Pic } from './art';
 
@@ -76,12 +77,13 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
   const [used, setUsed] = useState<number[]>([]);
   const [result, setResult] = useState<Result>(null);
 
+  // after the step's Khmer instruction, which its Title starts first (a child's effect runs before this one)
   useEffect(() => {
-    if (step.type === 'show' || (step.type === 'pick' && step.ask !== 'picture')) say(step.word.en);
-    if (step.type === 'spell') say(step.word.en);
-    if (step.type === 'sentence') say(step.sentence.en);
-    if (step.type === 'question') say(step.question.q);
-    if (step.type === 'choose' && step.show.say) say(step.show.say);
+    if (step.type === 'show' || (step.type === 'pick' && step.ask !== 'picture')) sayAfter(step.word.en);
+    if (step.type === 'spell') sayAfter(step.word.en);
+    if (step.type === 'sentence') sayAfter(step.sentence.en);
+    if (step.type === 'question') sayAfter(step.question.q);
+    if (step.type === 'choose' && step.show.say) sayAfter(step.show.say);
   }, []);
 
   /** Marks the answer; `spoken` is read out when it is right. */
@@ -108,7 +110,7 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
     return (
       <>
         <main>
-          <h2 className="ask-title">ពាក្យថ្មី</h2>
+          <Title text={ASK.newWord} />
           {/* a div, so that the Khmer button can sit inside: tapping anywhere else still says the English */}
           <div className="card" onClick={() => say(step.word.en)}>
             <Pic pic={step.word.pic} word={step.word.en} big lazy={false} />
@@ -130,7 +132,7 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
     return (
       <>
         <main>
-          <Ask title={{ sound: 'ស្ដាប់ រួចជ្រើសរូប', picture: 'តើនេះជាអ្វី?', word: 'អាន រួចជ្រើសរូប' }[ask]} mood={mood}>
+          <Ask title={{ sound: ASK.listenPick, picture: ASK.whatIsThis, word: ASK.readPick }[ask]} mood={mood}>
             {ask === 'picture' ? <Pic pic={word.pic} word={word.en} big lazy={false} /> : (
               <>
                 <button className="hear" onClick={() => say(word.en)} aria-label="ស្ដាប់">🔊</button>
@@ -190,7 +192,7 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
     return (
       <>
         <main>
-          <Ask title="បំពេញចន្លោះ" mood={mood}>
+          <Ask title={ASK.fillGap} mood={mood}>
             <span className="line">{result ? full : fill.q.replace('___', picked ?? '___')}</span>
             <small>{fill.km}</small>
           </Ask>
@@ -212,7 +214,7 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
       <>
         <main>
           <StoryText story={step.story} />
-          <p className="hint">ចុចលើប្រយោគ ដើម្បីស្ដាប់</p>
+          <Title text={ASK.tapToHear} hint />
         </main>
         <footer><button className="btn" onClick={() => onDone()}>បន្ត ➡️</button></footer>
       </>
@@ -250,7 +252,7 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
   return (
     <>
       <main>
-        <Ask title={spelling ? 'ប្រកបពាក្យ' : 'តម្រៀបប្រយោគ'} mood={mood}>
+        <Ask title={spelling ? ASK.spell : ASK.orderSentence} mood={mood}>
           {step.type === 'spell' ? <Pic pic={step.word.pic} word={step.word.en} big lazy={false} /> : <span>{step.sentence.km}</span>}
           <button className="hear" onClick={() => say(spoken)} aria-label="ស្ដាប់">🔊</button>
         </Ask>
@@ -298,7 +300,7 @@ function Memory({ words, cards, onDone }: { words: Word[]; cards: Card[]; onDone
   return (
     <>
       <main>
-        <h2>រកគូរូប និងពាក្យ</h2>
+        <Title text={ASK.memory} />
         <div className="memory">
           {cards.map((card, i) => {
             const done = found.includes(card.word.en);
@@ -354,7 +356,7 @@ function Type({ word, onDone, onWrong }: { word: Word; onDone: () => void; onWro
     <>
       <form onSubmit={(e) => { e.preventDefault(); check(); }}>
         <main>
-          <h2>សរសេរពាក្យជាភាសាអង់គ្លេស</h2>
+          <Title text={ASK.write} />
           <div className="prompt">
             <Pic pic={word.pic} word={word.en} big lazy={false} />
             <span className="meaning">{word.km}</span>
@@ -385,7 +387,7 @@ function Match({ words, onDone, onWrong }: { words: Word[]; onDone: () => void; 
   return (
     <>
       <main>
-        <h2>ផ្គូផ្គងពាក្យ និងរូប</h2>
+        <Title text={ASK.match} />
         <div className="match">
           <div>
             {words.map((w) => (

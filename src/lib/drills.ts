@@ -1,5 +1,6 @@
 // Extra exercises built from a topic's own words and sentences. All are "look or listen, then choose".
 import { UNITS, type Unit, type Word } from '../data/course';
+import { ASK } from '../data/instructions';
 
 export interface Choice { label: string; word?: Word }
 export interface Drill {
@@ -50,17 +51,17 @@ function drill(kind: Exclude<DrillKind, 'test'>, unit: Unit, word: Word, i: numb
     ({ type: 'choose', title, show, options, answer, word });
   switch (kind) {
     case 'read':
-      return make('អានពាក្យ រួចជ្រើសរូប', { text: word.en }, mix([word, ...rest()]).map((w) => ({ label: w.en, word: w })), word.en);
+      return make(ASK.readWordPick, { text: word.en }, mix([word, ...rest()]).map((w) => ({ label: w.en, word: w })), word.en);
     case 'name':
-      return make('តើនេះហៅថាអ្វី?', { word }, mix([word, ...rest()]).map((w) => ({ label: w.en })), word.en);
+      return make(ASK.whatName, { word }, mix([word, ...rest()]).map((w) => ({ label: w.en })), word.en);
     case 'km2en':
-      return make('ពាក្យអង់គ្លេសមួយណា?', { text: word.km }, mix([word, ...rest()]).map((w) => ({ label: w.en })), word.en);
+      return make(ASK.whichEnglish, { text: word.km }, mix([word, ...rest()]).map((w) => ({ label: w.en })), word.en);
     case 'en2km':
-      return make('មានន័យថាអ្វី?', { text: word.en, say: word.en }, mix([word, ...rest()]).map((w) => ({ label: w.km })), word.km);
+      return make(ASK.whatMeaning, { text: word.en, say: word.en }, mix([word, ...rest()]).map((w) => ({ label: w.km })), word.km);
     case 'truefalse': {
       const right = i % 2 === 0;
       const shown = right ? word : rest()[0];
-      return make('រូប និងពាក្យ ត្រូវគ្នាទេ?', { word: shown, text: word.en, say: word.en }, [{ label: YES }, { label: NO }], right ? YES : NO);
+      return make(ASK.pictureMatches, { word: shown, text: word.en, say: word.en }, [{ label: YES }, { label: NO }], right ? YES : NO);
     }
     case 'first':
     case 'missing': {
@@ -68,7 +69,7 @@ function drill(kind: Exclude<DrillKind, 'test'>, unit: Unit, word: Word, i: numb
       const at = kind === 'first' ? places[0] : places[1 + Math.floor(random() * (places.length - 1))] ?? places[0];
       const letter = word.en[at].toLowerCase();
       const wrong = mix([...LETTERS].filter((l) => l !== letter)).slice(0, 2);
-      return make(kind === 'first' ? 'ផ្ដើមដោយអក្សរអ្វី?' : 'បាត់អក្សរអ្វី?',
+      return make(kind === 'first' ? ASK.firstLetter : ASK.missingLetter,
         { word, text: `${word.en.slice(0, at)}_${word.en.slice(at + 1)}`, say: word.en }, mix([letter, ...wrong]).map((l) => ({ label: l })), letter);
     }
     case 'odd': {
@@ -77,7 +78,7 @@ function drill(kind: Exclude<DrillKind, 'test'>, unit: Unit, word: Word, i: numb
         .filter((w) => !unit.words.some((own) => own.pic === w.pic || own.en === w.en));
       const stranger = mix(strangers)[0];
       return {
-        type: 'choose', title: 'មួយណាមិនមែនក្រុមនេះ?', show: { text: unit.name },
+        type: 'choose', title: ASK.oddOne, show: { text: unit.name },
         options: mix([...mix(unit.words).slice(0, 3), stranger]).map((w) => ({ label: w.en, word: w })), answer: stranger.en,
       };
     }
@@ -85,7 +86,7 @@ function drill(kind: Exclude<DrillKind, 'test'>, unit: Unit, word: Word, i: numb
       const sentence = unit.sentences[i % unit.sentences.length];
       const all = UNITS.filter((u) => u.level === unit.level).flatMap((u) => u.sentences);
       const wrong = mix(all.filter((s) => s.en !== sentence.en)).slice(0, 2);
-      return { type: 'choose', title: 'អ្នកឮប្រយោគណា?', show: { say: sentence.en }, options: mix([sentence, ...wrong]).map((s) => ({ label: s.en })), answer: sentence.en };
+      return { type: 'choose', title: ASK.whichSentence, show: { say: sentence.en }, options: mix([sentence, ...wrong]).map((s) => ({ label: s.en })), answer: sentence.en };
     }
   }
 }
