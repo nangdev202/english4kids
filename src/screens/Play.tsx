@@ -109,12 +109,16 @@ function StepView({ step, level, combo, onDone, onWrong }: { step: Step; level: 
       <>
         <main>
           <h2 className="ask-title">ពាក្យថ្មី</h2>
-          <button className="card" onClick={() => say(step.word.en)}>
+          {/* a div, so that the Khmer button can sit inside: tapping anywhere else still says the English */}
+          <div className="card" onClick={() => say(step.word.en)}>
             <Pic pic={step.word.pic} word={step.word.en} big lazy={false} />
             <span className="word">{step.word.en}</span>
-            <span>{step.word.km}</span>
-            <span className="ear">🔊</span>
-          </button>
+            <span className="km-line">
+              <span>{step.word.km}</span>
+              <button type="button" className="hear" onClick={(e) => { e.stopPropagation(); say(step.word.km); }} aria-label="ស្ដាប់ភាសាខ្មែរ">🔊</button>
+            </span>
+            <button type="button" className="ear" onClick={(e) => { e.stopPropagation(); say(step.word.en); }} aria-label={step.word.en}>🔊</button>
+          </div>
         </main>
         <footer><button className="btn" onClick={() => onDone()}>បន្ត ➡️</button></footer>
       </>

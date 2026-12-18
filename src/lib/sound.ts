@@ -1,7 +1,8 @@
 import clips from '../data/audio.json';
 import khmer from '../data/khmer-audio.json';
+import khmerWords from '../data/khmer-words-audio.json';
 
-const CLIPS: Record<string, string> = { ...clips, ...khmer };
+const CLIPS: Record<string, string> = { ...clips, ...khmer, ...khmerWords };
 const player = typeof Audio === 'undefined' ? undefined : new Audio();
 let ctx: AudioContext | undefined;
 

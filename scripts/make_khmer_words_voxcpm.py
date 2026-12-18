@@ -4,6 +4,10 @@ Writes public/audio/kmv-<hash>.mp3 and src/data/khmer-words-audio.json ({Khmer t
 so say(word.km) plays the clip. Runs in the VoxCPM venv (C:\\Users\\KDMV\\voxcpm\\.venv):
     $env:KM_WORDS_OUT="$env:TEMP\\km-words.json"; npx vitest run scripts/dump-khmer-words.test.ts
     C:\\Users\\KDMV\\voxcpm\\.venv\\Scripts\\python scripts/make_khmer_words_voxcpm.py $env:TEMP\\km-words.json --ref C:\\Users\\KDMV\\voxcpm\\voice.wav
+The Khmer alphabet (km:/kmw: keys, used by KhmerLetters and Trace) the same way, in the same voice:
+    $env:KM_OUT="$env:TEMP\\km-letters.json"; npx vitest run scripts/dump-khmer.test.ts
+    ...python scripts/make_khmer_words_voxcpm.py $env:TEMP\\km-letters.json --ref ...
+These entries override the older Microsoft-voice clips of src/data/khmer-audio.json (see src/lib/sound.ts).
 Re-running skips words already recorded with the same voice, so an interrupted run carries on.
 """
 import argparse, hashlib, json, pathlib, time
@@ -25,7 +29,9 @@ p.add_argument('--cfg', type=float, default=2.0)
 p.add_argument('--steps', type=int, default=10)
 a = p.parse_args()
 
-words = json.loads(pathlib.Path(a.words).read_text(encoding='utf-8'))[: a.limit]
+texts = json.loads(pathlib.Path(a.words).read_text(encoding='utf-8'))
+# a list of words is keyed by the word itself; a {key: spoken} object (dump-khmer.test.ts) keeps its keys
+items = list((texts if isinstance(texts, dict) else {w: w for w in texts}).items())[: a.limit]
 voice = hashlib.sha1(pathlib.Path(a.ref).read_bytes()).hexdigest()[:8]
 manifest = json.loads(MANIFEST.read_text(encoding='utf-8')) if MANIFEST.exists() else {}
 
@@ -51,10 +57,10 @@ rate = model.tts_model.sample_rate
 AUDIO.mkdir(parents=True, exist_ok=True)
 started, done = time.time(), 0
 
-for i, word in enumerate(words, 1):
-    name = 'kmv-' + hashlib.sha1(word.encode()).hexdigest()[:12] + '.mp3'
+for i, (key, word) in enumerate(items, 1):
+    name = 'kmv-' + hashlib.sha1(key.encode()).hexdigest()[:12] + '.mp3'
     entry = f'{name}?v={hashlib.sha1(f"{voice}|{a.cfg}|{a.steps}|{word}".encode()).hexdigest()[:8]}'
-    if manifest.get(word) == entry and (AUDIO / name).exists():
+    if manifest.get(key) == entry and (AUDIO / name).exists():
         continue
     wav = model.generate(text=word + '។', reference_wav_path=a.ref, cfg_value=a.cfg, inference_timesteps=a.steps)
     wav = tidy(np.asarray(wav, dtype=np.float32), rate)
@@ -63,10 +69,12 @@ for i, word in enumerate(words, 1):
         wav = tidy(np.asarray(model.generate(text=word + '។', reference_wav_path=a.ref,
                                              cfg_value=a.cfg, inference_timesteps=a.steps), dtype=np.float32), rate)
     sf.write(AUDIO / name, soxr.resample(wav, rate, OUT_RATE), OUT_RATE, format='MP3')
-    manifest[word] = entry
+    manifest[key] = entry
     save()  # so that a run that stops part way carries on from here
     done += 1
     per = (time.time() - started) / done
-    print(f'[{i}/{len(words)}] {word}  {len(wav) / rate:.1f}s  (~{per * (len(words) - i) / 60:.0f} min left)', flush=True)
+    # KhmerLetters plays the alphabet one letter every 1.1 s
+    late = '  <- longer than 1.1s' if key.startswith('km:') and len(wav) / rate > 1.1 else ''
+    print(f'[{i}/{len(items)}] {key}  {len(wav) / rate:.1f}s  (~{per * (len(items) - i) / 60:.0f} min left){late}', flush=True)
 
 print('recorded', done, 'new words;', len(manifest), 'in', MANIFEST.name)
